@@ -111,7 +111,7 @@ A focused public Discord bot for temporary voice-channel infrastructure. Built t
 
 ### SMITE Guides
 
-![Status: Beta](https://img.shields.io/badge/Status-Beta-8250DF?style=flat-square)
+![Status: Public Beta](https://img.shields.io/badge/Status-Public_Beta-8250DF?style=flat-square)
 
 An independent educational platform for players entering competitive SMITE 2, combining community knowledge with structured content management and automated publishing.
 
