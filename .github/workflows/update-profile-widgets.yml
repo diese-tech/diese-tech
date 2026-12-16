@@ -1,0 +1,68 @@
+name: Profile widgets
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths: ['scripts/profile_widgets.py', '.github/workflows/update-profile-widgets.yml', 'README.md']
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: profile-widgets-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Test generator
+        run: python3 scripts/profile_widgets.py --self-test
+      - name: Generate public-data preview
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/profile_widgets.py --output /tmp/profile-preview
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: profile-widget-preview
+          path: /tmp/profile-preview/*.svg
+          if-no-files-found: error
+          retention-days: 7
+
+  refresh:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: main
+          persist-credentials: true
+      - name: Test generator
+        run: python3 scripts/profile_widgets.py --self-test
+      - name: Refresh cards
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/profile_widgets.py
+      - name: Publish only generated widget files
+        run: |
+          set -euo pipefail
+          for name in github-stats top-languages activity-graph streak; do
+            git add -- "assets/${name}-light.svg" "assets/${name}-dark.svg"
+          done
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh public profile widgets"
+          git push origin HEAD:main
